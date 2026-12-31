@@ -18,3 +18,4 @@ Expected URL: `https://YOUR-GITHUB-USERNAME.github.io/ai-engineering-radar/`
 Version 1 is intentionally a single self-contained `index.html` file. Edit the cards and matching detail sections in that file, commit the change, and GitHub Pages will redeploy automatically.
 
 The current topics are illustrative starter content, not a live news digest. Verify sources and claims before publishing daily discoveries. Do not publish confidential company material.
+
