@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<meta name="description" content="{{DESC}}">
+<link rel="canonical" href="{{CANONICAL}}">
+<meta property="og:type" content="{{OGTYPE}}">
+<meta property="og:site_name" content="AI Engineering Radar">
+<meta property="og:title" content="{{TITLE}}">
+<meta property="og:description" content="{{DESC}}">
+<meta property="og:url" content="{{CANONICAL}}">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="{{ROOT}}assets/icon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title="AI Engineering Radar" href="{{ROOT}}feed.xml">
+<link rel="preload" href="{{ROOT}}assets/fonts/schibsted-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{ROOT}}assets/style.css?v={{VER}}">
+<script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+{{HEAD}}
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site">
+  <div class="bar">
+    <a class="brand" href="{{ROOT}}index.html"><img src="{{ROOT}}assets/icon.svg" alt="" width="26" height="26">AI Engineering Radar</a>
+    <nav aria-label="Main">{{NAV}}</nav>
+    <form class="find" role="search" action="{{ROOT}}search/index.html"><input name="q" type="search" placeholder="Search" aria-label="Search the site"></form>
+    <button id="theme" type="button" aria-label="Switch between light and dark">Dark</button>
+  </div>
+</header>
+<main id="main" class="{{CLASS}}">
+{{BODY}}
+</main>
+<footer class="site"><div class="bar">
+  <p>Digests and lessons are drafted by an AI assistant from public posts. Check the original source before relying on a claim.</p>
+  <p><a href="{{ROOT}}feed.xml">RSS feed</a> <a href="https://github.com/VaraganiV/ai-engineering-radar">Source on GitHub</a></p>
+</div></footer>
+<script src="{{ROOT}}assets/site.js?v={{VER}}" data-root="{{ROOT}}" defer></script>
+</body>
+</html>

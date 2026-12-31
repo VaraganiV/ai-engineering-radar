@@ -1,21 +1,25 @@
 # AI Engineering Radar
 
-A static, public GitHub Pages starter site for AI-native engineering learning.
+A static site built from Markdown and published at https://varaganiv.github.io/ai-engineering-radar/
 
-## Publish with GitHub Pages
+## Add content
 
-1. Create a public GitHub repository named `ai-engineering-radar`.
-2. Upload `index.html` to the repository root.
-3. Open **Settings → Pages**.
-4. Under **Build and deployment**, choose **Deploy from a branch**.
-5. Select branch `main` and folder `/ (root)`, then save.
-6. Wait for the Pages deployment and open the URL shown in Settings → Pages.
+Name files `DDMMYY-Title.md` and put them in `content/digest/` or `content/leadership/`, then push.
+Or let the script sort, commit and push them:
 
-Expected URL: `https://YOUR-GITHUB-USERNAME.github.io/ai-engineering-radar/`
+    python3 publish.py --from-downloads
 
-## Update content
+Evergreen guides go in `content/guides/`, named `5-some-title.md`. The number sets the order.
 
-Version 1 is intentionally a single self-contained `index.html` file. Edit the cards and matching detail sections in that file, commit the change, and GitHub Pages will redeploy automatically.
+## Preview on your computer
 
-The current topics are illustrative starter content, not a live news digest. Verify sources and claims before publishing daily discoveries. Do not publish confidential company material.
+    python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+    .venv/bin/python build.py --serve
 
+## Change things
+
+- Topics, section descriptions and settings: the top of `build.py`
+- Colours and type: `assets/style.css`
+- Header and footer: `templates/base.html`
+
+Never edit `_site/`. It is rebuilt every time.
