@@ -18,6 +18,7 @@ Evergreen guides go in `content/guides/`, named `5-some-title.md`. The number se
 
 ## Change things
 
+- Leadership headlines and summaries: `content/titles.json`
 - Topics, section descriptions and settings: the top of `build.py`
 - Colours and type: `assets/style.css`
 - Cover art: `covers.py`

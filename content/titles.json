@@ -1,0 +1,162 @@
+{
+ "011226-Agent Substrate GA on GKE": [
+  "Why containers are a poor fit for agents",
+  "Agents sit idle, burst, then run untrusted code. Agent Substrate on GKE is built for that pattern."
+ ],
+ "021226-AI-Native Stance and Contract Ready": [
+  "Tell your team where you stand on AI",
+  "A clear position and shared context do more than handing everyone a coding agent."
+ ],
+ "031226-Agent Charter for Pipeline Triage": [
+  "Give your agent a job description",
+  "A short charter for an agent that triages pipeline incidents: its purpose, context, limits and measures."
+ ],
+ "041226-Speed Trap Agent Governance": [
+  "Avoiding the AI speed trap",
+  "More code, bigger PRs, thinner reviews: the controls that keep faster output from becoming more incidents."
+ ],
+ "051226-Gemini Agent Platform Intent Mastery": [
+  "Small, well-scoped agents beat clever ones",
+  "How to specify a narrow agent, with clear tools and guardrails, on Google’s agent platform."
+ ],
+ "061226-Agentic Operating Model Shift": [
+  "Agents change the org chart, not just the toolchain",
+  "What shifts in team shape, measurement, risk and accountability when agents join the process."
+ ],
+ "071226-AI-Native Baseline Data and Analytics Workflow Map": [
+  "Draw the before and after of one data workflow",
+  "Compare how a workflow runs today with how it could run with agents, then choose three early signals to watch."
+ ],
+ "081226-Insight Agent Governance on GCP": [
+  "Every agent needs a name, an owner and limits",
+  "How to give an analytics agent a verifiable identity and enforce policy on every call it makes."
+ ],
+ "091226-Agentic Data Freshness Architecture": [
+  "Anatomy of a data freshness agent",
+  "Identity, gateway and tool design for an agent that watches BigQuery tables on Google Cloud."
+ ],
+ "101226-Gemini Agent Minis launch": [
+  "What Gemini’s Minis mean for teams choosing models",
+  "Agents with their own identities, working across several models, make the platform the thing to choose well."
+ ],
+ "111226-AI-Native SDLC intent.md ready": [
+  "When coding stops being the bottleneck",
+  "Faster coding moves the queue to requirements, context and review. Here is where to look next."
+ ],
+ "121226-New AI-Native workflow map ready": [
+  "Find the best place to add your first agent",
+  "Map one real workflow, compare it with an agent-run version and pick the step worth changing first."
+ ],
+ "131226-AI-Native SDLC artifacts ready": [
+  "Six stages of delivery, redesigned for agents",
+  "What each stage produces, what agents take on and where people still need to sign off."
+ ],
+ "141226-AI-Native intent.md plan.md ready": [
+  "Clear intent is the highest-leverage thing you write",
+  "Agents amplify clarity and confusion alike, so put your effort into the brief and size reviews to the risk."
+ ],
+ "151226-AI-Native Leadership Orchestrating Outcomes": [
+  "From supervising work to orchestrating outcomes",
+  "Intuit’s four-level ladder for working with agents, and how to move one workflow up a level."
+ ],
+ "161226-CLAUDE.md and Agent Control Plane": [
+  "What belongs in your team’s CLAUDE.md",
+  "The standing context and control points that help agents work the way your team does."
+ ],
+ "171226-AI-Native Maturity Baseline Ready": [
+  "Where does your team stand with AI agents?",
+  "A one-page maturity snapshot, and how to turn it into a shortlist of 90-day pilots."
+ ],
+ "181226-New Data Quality Agent skeleton": [
+  "Designing a data quality agent a team can own",
+  "The minimum architecture, controls and monitoring for a first production agent."
+ ],
+ "191226-AI-Native intent.md baseline ready": [
+  "The first file to write before an agent starts",
+  "Why a short intent.md, stating the problem and what success looks like, comes before any code."
+ ],
+ "201226-SpannerCG code graph for agents": [
+  "Give agents a map of your codebase",
+  "Agents can spend 40–60% of their effort finding code. A shared code graph answers the question once for everyone."
+ ],
+ "211226-Agent Substrate GKE scale-up": [
+  "Measure outcomes, not how much code agents write",
+  "What to track when agents do more of the work, and what they need to run on Google Cloud."
+ ],
+ "221126-AI-Native Engineering Leadership Day 1 Setup": [
+  "Choosing where your agents run",
+  "Agent Compute Engine, Agent Substrate or Cloud Run: what each protects against and when to use it."
+ ],
+ "221226-AI-Native Readiness Assessment Ready": [
+  "Is your team ready for agents, or just typing faster?",
+  "The difference between speeding up the old process and redesigning it, with a way to assess where you stand."
+ ],
+ "231126-Agent Compute Engine isolation ready": [
+  "Treat every agent as untrusted by default",
+  "Isolated sandboxes and short-lived credentials let an agent run code without holding your keys."
+ ],
+ "231226-Concept-first semantic routing on GCP": [
+  "Start with the business question, not the tables",
+  "Routing each request through a named concept first is what separates a pilot agent from a dependable one."
+ ],
+ "241126-AI-Native Transformation Agent Orchestrated SDLC": [
+  "Redesign the workflow, not just the coding step",
+  "Take one dbt or BigQuery task from request to production and rebuild it around agents."
+ ],
+ "241226-Agent patterns on GKE for 160 engineers": [
+  "Pick one speed target and one quality target first",
+  "Measure a single workflow before you give agents more room, then choose how the first one should run."
+ ],
+ "251126-AI-Native Diagnostic for 160 Engineers": [
+  "Where to start with agents in a large data team",
+  "A diagnostic across delivery, productivity and organization to find the first moves that matter."
+ ],
+ "251226-AI-Native Charter Draft Drafted": [
+  "Write your team’s charter for working with agents",
+  "One or two pages on who does what, how work is checked and which numbers show it is helping."
+ ],
+ "261126-AI-Native Baseline for Data Workflows": [
+  "Set a baseline before you bring in agents",
+  "Record how one data workflow performs today so you can tell whether agents improve it."
+ ],
+ "261226-Agentic SDLC CLAUDE.md for pipelines": [
+  "Write it down so agents can use it",
+  "Committed files for intent, spec and plan turn team knowledge into something an agent can follow."
+ ],
+ "271126-Agent Substrate GA and Productivity Trap": [
+  "Why buying coding agents doesn’t make teams faster",
+  "Speeding up one step moves the bottleneck. What has to change around it, from identity to review."
+ ],
+ "271226-Semantic Contracts for Agentic Analytics": [
+  "Stop agents from guessing your business logic",
+  "A shared, versioned dictionary of business concepts keeps agents from inventing joins and dropping filters."
+ ],
+ "281126-Context Engineering for Agents": [
+  "The context your agents need before they write code",
+  "Treat an agent like a strong new hire: say what done looks like, what is off-limits and how to test."
+ ],
+ "281226-Governed agentic analytics architecture": [
+  "A blueprint for analytics agents people can trust",
+  "How a semantic layer, clear tool boundaries and agent identity fit together on Google Cloud."
+ ],
+ "291126-Intent Spec CLAUDE.md ready": [
+  "Make intent the unit of work, not code",
+  "People own the goal, the constraints and the checks. Agents own the doing."
+ ],
+ "291226-YES Governed BigQuery MCP analytics agent": [
+  "Before you connect an agent to BigQuery",
+  "The access rules, query limits and checks a read-only analytics agent needs from day one."
+ ],
+ "301126-Agent loops and intent.md ready": [
+  "What breaks when agents do the building",
+  "Planning and review become the slow steps. A small pair of files is enough to start fixing that."
+ ],
+ "301226-Governed Semantic Actions on GCP": [
+  "How to let an agent act on production data safely",
+  "Give it a small set of governed actions with built-in business rules, not free rein over your tables."
+ ],
+ "311226-Agentic orchestration foundations defined": [
+  "What engineering leaders own once agents do the work",
+  "Agents need a control plane: where they run, who they act as, what they cost and how they are checked."
+ ]
+}

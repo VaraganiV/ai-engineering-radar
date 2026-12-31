@@ -28,9 +28,10 @@ SITE_URL = "https://varaganiv.github.io/ai-engineering-radar/"
 HIDE_INTERVIEW = True  # True removes interview challenges and talking points
 HIDE_SUCCESS_CRITERIA = True  # leaves out the "you should be able to" checklist
 RADAR_DAYS = 28
+NEWS_DAYS = 14
 PER_PAGE = 15
-TAGLINE = "How software gets built with AI agents"
-INTRO = ("AI Engineering Radar follows the engineers and teams doing this work in the open. Each day it picks a few "
+TAGLINE = "Stay ahead of how software gets built"
+INTRO = ("AI Engineering Radar follows the engineers and teams building with AI agents in the open. Each day it picks a few "
          "ideas worth your time, explains how they work and gives you something to try.")
 
 # Headings in the source files, and what readers see instead. "" removes the heading only.
@@ -46,21 +47,21 @@ LEADERSHIP_ORDER = ["The idea", "Try it in 20 minutes", "Also in the news", "Fur
 # name, slug, description, pattern. Each story and lesson gets the best match
 # as its main topic, plus any other topic that matches strongly.
 TOPICS = [
-    ("MCP and tools", "mcp-and-tools", "How agents reach tools, data and events through MCP.",
+    ("MCP and tools", "mcp-and-tools", "Connecting agents to the tools, data and events they need.",
      r"\bmcps?\b|tool calls?|tool definitions?|gateway|code mode|devtools|browser"),
-    ("Skills and instructions", "skills-and-instructions", "CLAUDE.md, AGENTS.md, skills and other guidance agents read.",
+    ("Skills and instructions", "skills-and-instructions", "The files and playbooks that teach agents how your team works.",
      r"\bskills?\b|agents\.md|claude\.md|playbooks?|\brules?\b|intent\.md|plan\.md"),
-    ("Context and memory", "context-and-memory", "Giving agents the right information and keeping it between sessions.",
+    ("Context and memory", "context-and-memory", "Giving agents the right information, and helping them keep it.",
      r"\bcontext\b|\btokens?\b|\bmemory\b|hand-?offs?|knowledge graph|code graph|codekb|grepping|\bkv\b|checkpoint files?|semantic"),
-    ("Multi-agent teams", "multi-agent-teams", "Running several agents in parallel without collisions.",
+    ("Multi-agent teams", "multi-agent-teams", "Running several agents at once without them colliding.",
      r"multi-?agents?|parallel|worktrees?|orchestrat\w+|subagents?|collisions?|collide|concurrent|fleet|agent teams?|multiplayer|concord"),
-    ("Harness and loops", "harness-and-loops", "The hooks, loops and scaffolding around the model.",
+    ("Harness and loops", "harness-and-loops", "The scaffolding around the model that makes it dependable.",
      r"harness\w*|\bloops?\b|\bhooks?\b|event-driven|wake up|\bevents?\b|factory|workflow engine|layers"),
-    ("Review and verification", "review-and-verification", "Evals, tests, code review and approval gates.",
+    ("Review and verification", "review-and-verification", "Knowing the work is right before it ships.",
      r"review\w*|verif\w+|\bevals?\b|evaluation|\btests?\b|\bprs?\b|approv\w+|\bgates?\b|shift.left|claude ship|chaos monkey|observab\w+|tracing"),
-    ("Google Cloud and data", "google-cloud-and-data", "Agent runtimes, BigQuery and analytics on Google Cloud.",
+    ("Google Cloud and data", "google-cloud-and-data", "Running agents and analytics on Google Cloud.",
      r"\bgcp\b|\bgke\b|google cloud|bigquery|gemini|substrate|compute engine|spanner\w*|data quality|analytics|pipelines?"),
-    ("Operating model", "operating-model", "Governance, identity, measurement and how teams change.",
+    ("Governance and teams", "operating-model", "Who is accountable, what to measure and how roles change.",
      r"governance|governed|\bidentity\b|operating model|charter|maturity|transformation|organi[sz]ation\w*|baseline|readiness|leadership|productivity|\bsdlc\b|\bpolicy\b"),
 ]
 TOPIC = {t[1]: t for t in TOPICS}
@@ -148,6 +149,8 @@ def shorten(text, n=170):
 
 
 # ---------------------------------------------------------------- reading files
+# "file name without .md": ["headline", "one-line summary"]. Posts not listed use their file name.
+TITLES = json.loads((CONTENT / "titles.json").read_text(encoding="utf-8")) if (CONTENT / "titles.json").exists() else {}
 NAME_RE = re.compile(r"^(\d{2})(\d{2})(\d{2})-(.+)\.md$")
 
 
@@ -243,6 +246,8 @@ def load(kind):
         else:
             page["topics"] = topics_for(page["title"] + " " + page["focus"], text)
             page["desc"] = page["focus"] or shorten(plain(text))
+        if path.stem in TITLES and kind == "leadership":  # hand-written headline and summary
+            page["title"], page["desc"] = TITLES[path.stem]
         pages.append(page)
     pages.sort(key=lambda p: (p["date"], p["url"]), reverse=True)
     return pages
@@ -293,7 +298,7 @@ def link(root, url):
 def write(path, title, desc, body, active="", cls="", head="", ogtype="website"):
     """path is the page's folder, for example 'digest/' or '' for the home page."""
     root = "../" * path.count("/")
-    items = [("digest/", "Articles"), ("leadership/", "Leadership"), ("topics/", "Topics"), ("radar/", "Radar")]
+    items = [("new/", "New"), ("digest/", "Articles"), ("leadership/", "Leadership"), ("topics/", "Topics"), ("radar/", "Radar")]
     nav = "".join(f'<a href="{link(root, u)}"{" aria-current=page" if u == active else ""}>{n}</a>' for u, n in items)
     page = BASE
     for key, val in dict(NAV=nav, HEAD=head, CLASS=cls, TITLE=esc(title), DESC=esc(shorten(desc, 200)), OGTYPE=ogtype,
@@ -389,7 +394,8 @@ def posts(items, root, ids=False):
         url, t = link(root, p["url"]), p["topics"][0]
         mark = f' id="{slugify(p["title"])}"' if ids else ""
         out.append(f'<li{mark}><a class="thumb" href="{url}" tabindex="-1" aria-hidden="true">{cover(t, p["url"])}</a><div><h3><a href="{url}">{esc(p["title"])}</a></h3>'
-                   f'<p>{esc(p["desc"])}</p><p class="meta">{meta_line(p)} <a href="{link(root, f"topics/{t}/")}">{TOPIC[t][0]}</a></p></div></li>')
+                   f'<p>{esc(p["desc"])}</p><a class="more" href="{url}">Read the full article</a>'
+                   f'<p class="meta">{meta_line(p)} <a href="{link(root, f"topics/{t}/")}">{TOPIC[t][0]}</a></p></div></li>')
     return f'<ul class="posts">{"".join(out)}</ul>'
 
 
@@ -542,6 +548,70 @@ def recent_items(pool, days):
     return latest, sorted((p for p in dated if (latest - p["date"]).days < days), key=lambda p: p["date"], reverse=True)
 
 
+COMMON = set("""a an and the of for to in on with by from as at is are now its it that this their into across via using than more agent agents ai google cloud
+    code claude new data enterprise platform engineering production dec nov december november 2026 2025 can be has have or not over under gemini""".split())
+
+
+def news_items(lessons):
+    """News bullets from the leadership posts, oldest first, keeping only the first report of each story."""
+    def names(body):  # product names and versions near the start, which identify a story
+        return {w.lower() for w in re.findall(r"\b(?:[A-Z][\w.+-]{3,}|\d+\.\d+)", body[:110])} - COMMON
+
+    every = [names(plain(x)) for p in lessons for x in re.findall(r"^[-*]\s+(.+)", dict(p["blocks"]).get("Also in the news", ""), re.M)]
+    rare = {w for ws in every for w in ws if sum(w in o for o in every) <= 5}
+    kept = []
+    for p in reversed(lessons):
+        text = dict(p["blocks"]).get("Also in the news", "")
+        for raw in re.findall(r"^(?:[-*]|\d+[.)])\s+(.+(?:\n[ \t]+\S.*)*)", text, re.M):
+            raw = re.sub(r"^\**(Other|Also)\**:?\**\s*", "", raw)
+            body = plain(raw)
+            if len(body) < 60 or re.match(r"(context|note|synthesis|optional)\b", body.lower()):
+                continue
+            words = set(re.findall(r"[a-z0-9][a-z0-9.%-]+", shorten(body, 260).lower())) - COMMON
+            if any(len(words & k["words"]) >= max(4, .3 * min(len(words), len(k["words"]))) for k in kept):
+                continue
+            who = names(body)
+            if any(who & k["names"] & rare and (p["date"] - k["date"]).days <= 7 or len(who & k["names"]) >= 3 for k in kept):
+                continue
+            lead = re.match(r"\*\*(.{12,110}?):?\*\*(\s*\([^)]*\))?\s*[:—–-]?\s*(?=\S)", raw)
+            if lead and raw[lead.end():lead.end() + 1].isupper():
+                title, rest = plain(lead[1]).rstrip(":. "), shorten(plain(raw[lead.end():]), 230)
+            else:  # no headline of its own, so the first sentence stands in
+                rest = shorten(body, 250)
+                title = ""
+            kept.append(dict(words=words, names=who, title=title, text=rest, date=p["date"], url=p["url"] + "#also-in-the-news"))
+    return kept[::-1]
+
+
+def headline(text):
+    """A short line for the sidebar: the first clause, without a full stop."""
+    text = re.split(r"(?<=[a-z0-9)])[.;]\s|\s\(|,\s|:\s", text)[0]
+    return text.rstrip(".") if len(text) <= 110 else text[:105].rsplit(" ", 1)[0] + "…"
+
+
+def build_new(lessons, stream):
+    news = news_items(lessons)
+    if not stream:
+        return []
+    latest = stream[0]["date"]
+    fresh = [n for n in news if (latest - n["date"]).days < NEWS_DAYS]
+    days = {}
+    for n in fresh:
+        days.setdefault(n["date"], []).append(n)
+    left = ""
+    for d, ns in days.items():
+        lis = "".join(f'<li>{"<h3>" + esc(n["title"]) + "</h3>" if n["title"] else ""}<p>{esc(n["text"])}</p>'
+                      f'<a class="more" href="{link("../", n["url"])}">Read more</a></li>' for n in ns)
+        left += f'<section><h2><time datetime="{d.isoformat()}">{d.strftime("%A")}, {day(d)}</time></h2><ul class="news">{lis}</ul></section>'
+    arts = "".join(f'<li>{swatch(p["topics"][0])}<a href="{link("../", p["url"])}">{esc(p["title"])}</a></li>' for p in stream[:10])
+    write("new/", "New and latest | AI Engineering Radar", "Launches, releases and research in AI engineering from the last two weeks.",
+          '<header class="head"><h1>New and latest</h1><p class="standfirst">Launches, releases and research from the last two weeks. '
+          f'Each story appears once, on the day it was first picked up.</p><p class="meta">Updated {day(latest)}</p></header>'
+          f'<div class="stream"><div class="listing">{left or "<p>Nothing new in the last two weeks.</p>"}</div><aside class="side"><h2>Newest articles</h2><ul class="found">{arts}</ul>'
+          f'<p class="allnew"><a class="all" href="../digest/">All articles</a></p></aside></div>', active="new/", cls="index")
+    return fresh
+
+
 def build_radar(pool):
     latest, items = recent_items(pool, RADAR_DAYS * 2 - 1)  # twice the window, so the replay starts full
     if not items:
@@ -562,14 +632,16 @@ def build_radar(pool):
           head=f'<script src="../assets/radar.js?v={VER}" defer></script>')
 
 
-def build_home(lessons, guides, stream, pool):
+def build_home(lessons, guides, stream, pool, fresh):
     """The blog: newest article first, PER_PAGE at a time, at / then page/2/, page/3/ and so on."""
     chunks = [stream[i:i + PER_PAGE] for i in range(0, len(stream), PER_PAGE)] or [[]]
     for n, chunk in enumerate(chunks, 1):
         path = "" if n == 1 else f"page/{n}/"
         root = "../" * path.count("/")
         side = "".join(f'<li><a href="{link(root, f"topics/{t[1]}/")}">{t[0]}</a> <span>{sum(t[1] in p["topics"] for p in pool)}</span></li>' for t in TOPICS)
-        aside = (f'<aside class="side"><h2>Topics</h2><ul class="lessons count">{side}</ul>'
+        brief = "".join(f'<li><a href="{link(root, "new/")}">{esc(x["title"] or headline(x["text"]))}</a></li>' for x in fresh[:4])
+        brief = f'<h2>In the news</h2><ul class="lessons">{brief}</ul><p class="allnew"><a class="all" href="{link(root, "new/")}">See what’s new</a></p>' if brief else ""
+        aside = (f'<aside class="side">{brief}<h2>Topics</h2><ul class="lessons count">{side}</ul>'
                  f'<h2>Leadership</h2><ul class="lessons">' + "".join(f'<li><a href="{link(root, p["url"])}">{esc(p["title"])}</a></li>' for p in lessons[:5]) +
                  f'</ul><h2>Start with these</h2><ul class="lessons">' + "".join(f'<li><a href="{link(root, g["url"])}">{esc(g["title"])}</a></li>' for g in guides) + "</ul></aside>")
         latest, marks = recent_items(pool, RADAR_DAYS)
@@ -580,7 +652,7 @@ def build_home(lessons, guides, stream, pool):
             p, chunk = chunk[0], chunk[1:]
             u = link(root, p["url"])
             top += (f'<article class="feature"><a class="thumb" href="{u}" tabindex="-1" aria-hidden="true">{cover(p["topics"][0], p["url"])}</a>'
-                    f'<div><h2><a href="{u}">{esc(p["title"])}</a></h2><p>{esc(p["desc"])}</p><p class="meta">{meta_line(p)} '
+                    f'<div><h2><a href="{u}">{esc(p["title"])}</a></h2><p>{esc(p["desc"])}</p><a class="more" href="{u}">Read the full article</a><p class="meta">{meta_line(p)} '
                     f'<a href="{link(root, "topics/" + p["topics"][0] + "/")}">{TOPIC[p["topics"][0]][0]}</a></p></div></article>')
         elif n > 1:
             top = f'<header class="head"><h1>Older articles</h1><p class="meta">Page {n} of {len(chunks)}</p></header>'
@@ -603,7 +675,7 @@ def build_search(pool):
                           g=" ".join(TOPIC[t][0] for t in p["topics"]), w=" ".join(w.rstrip(".-") for w in words)))
     (OUT / "search.json").write_text(json.dumps(index, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     write("search/", "Search | AI Engineering Radar", "Search every article and guide.",
-          '<header class="head"><h1>Search</h1><form class="bigfind" role="search"><input id="q" name="q" type="search" autofocus '
+          '<header class="head"><h1>Find an article</h1><form class="bigfind" role="search"><input id="q" name="q" type="search" autofocus '
           'placeholder="Try worktrees, BigQuery or hooks" aria-label="Search every article and guide"></form>'
           '<p id="count" class="meta" role="status"></p></header><div class="listing"><ul id="results" class="rows"></ul></div>',
           cls="index searchpage", head='<meta name="robots" content="noindex">')
@@ -645,14 +717,15 @@ def main():
     build_listing("digest", digests)
     build_listing("leadership", lessons)
     write("guides/", "Guides | AI Engineering Radar", "Short explanations that stay useful.",
-          '<header class="head"><h1>Guides</h1><p class="standfirst">Good places to start.</p></header>'
+          '<header class="head"><h1>New here? Start with these</h1><p class="standfirst">Four short guides to the ideas the rest of the site builds on.</p></header>'
           f'<div class="listing">{rows(guides, "../", True)}</div>', active="guides/", cls="index")
     build_topics(pool)
     build_radar(pool)
     stream = sorted(articles + lessons, key=lambda p: p["date"], reverse=True)
-    build_home(lessons, guides, stream, pool)
+    fresh = build_new(lessons, stream)
+    build_home(lessons, guides, stream, pool, fresh)
     build_search(pool)
-    paths = [("", ""), ("digest/", ""), ("leadership/", ""), ("topics/", ""), ("guides/", ""), ("radar/", "")]
+    paths = [("", ""), ("digest/", ""), ("leadership/", ""), ("topics/", ""), ("guides/", ""), ("radar/", ""), ("new/", "")]
     paths += [(f"topics/{t[1]}/", "") for t in TOPICS] + [(g["url"], "") for g in guides]
     paths += [(p["url"], p["date"].isoformat()) for p in digests + stream]
     build_meta(stream, paths)
