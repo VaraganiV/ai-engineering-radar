@@ -1,0 +1,44 @@
+{
+ "2026-11-23": [
+  "Hooks Catch What Skills",
+  "OpenAI’s Codex Harness Secrets",
+  "Anthropic’s AI-Native SDLC",
+  "Concord MCP: Agents Claim",
+  "The context your agents need"
+ ],
+ "2026-11-30": [
+  "The One-Line Hook",
+  "Same Score, Up to 5×",
+  "Uber Treats 5,000",
+  "Context Engineering Has 9",
+  "Avoiding the AI speed trap"
+ ],
+ "2026-12-07": [
+  "Microsoft Research Deletes",
+  "Anthropic Scaled PRs 7×",
+  "Observability Pipelines Are Now",
+  "Agents That Spot the Bug",
+  "When coding stops being"
+ ],
+ "2026-12-14": [
+  "The Agent That Writes the Code",
+  "Chaos Monkey for Coding",
+  "Popular Skills with 1.2M",
+  "Turning Merged PRs into Evals",
+  "From supervising work"
+ ],
+ "2026-12-21": [
+  "Thinking Harder Beat",
+  "OpenAI’s Own Researchers",
+  "Same Five Lines, 32/32",
+  "Old CLAUDE.md files",
+  "Measure outcomes, not"
+ ],
+ "2026-12-28": [
+  "Matt Pocock open-sourced",
+  "“Shift Left” Turns",
+  "Stopping Concurrent Agents",
+  "Code-Graph MCP Cuts",
+  "How to let an agent act"
+ ]
+}

@@ -19,6 +19,7 @@ Evergreen guides go in `content/guides/`, named `5-some-title.md`. The number se
 ## Change things
 
 - Leadership headlines and summaries: `content/titles.json`
+- The five picks for a week: `content/weekly.json`, listed by the Monday (chosen automatically if a week is missing)
 - Topics, section descriptions and settings: the top of `build.py`
 - Colours and type: `assets/style.css`
 - Cover art: `covers.py`

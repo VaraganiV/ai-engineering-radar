@@ -286,3 +286,25 @@ button.button{font:inherit;font-weight:650;border:0;cursor:pointer}
 @media(max-width:760px){header.site nav{gap:6px}header.site nav a{font-size:.98rem}}
 .more{font-weight:650;font-size:1rem}
 .miniradar:not(:hover) :is(.beam,.m){animation:none}.miniradar:not(:hover) .beam{opacity:0}
+
+/* reader tools */
+.savedlink{font-size:.9rem;color:var(--ink-2);text-decoration:none;white-space:nowrap}.savedlink:hover{color:var(--mark)}
+.reader{display:flex;flex-wrap:wrap;gap:10px 40px;align-items:baseline;justify-content:space-between;border-top:1px solid var(--rule);padding:16px 0}
+.reader b{font-weight:650;margin-right:14px}.reader a{font-weight:600}.reader div a+a{margin-left:16px}.since{width:100%}.since a{margin-left:4px}
+.save{font:inherit;font-size:.92rem;color:var(--ink-2);background:none;border:1px solid var(--rule);border-radius:4px;padding:2px 10px;cursor:pointer}
+.save:hover{color:var(--ink);border-color:var(--ink-2)}.save[aria-pressed=true]{background:var(--buff);border-color:var(--buff-2);color:var(--ink)}
+.posts .save,.feature .save{margin-left:16px}.tools{margin-top:16px}.tools .save{padding:5px 14px;font-size:1rem}
+.is-read h3 a,.feature.is-read h2 a,.is-read>a{color:var(--ink-2);font-weight:450}
+.is-new h3::before,.feature.is-new h2::before{content:"New";font:650 .8rem/1 "Source Sans 3",sans-serif;background:var(--mark);color:var(--paper);border-radius:3px;padding:3px 7px;margin-right:10px;vertical-align:.2em}
+.lines li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 24px;align-items:start;padding:12px 0;border-bottom:1px solid var(--rule)}
+.lines li[hidden]{display:none}.lines a{font-weight:650;text-decoration:none}.lines a:hover{text-decoration:underline}
+.lines span{grid-column:1;color:var(--ink-2)}.lines .save{grid-column:2;grid-row:1/3}
+.days-pick{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.days-pick button{font:inherit;font-weight:600;color:inherit;background:var(--shoal);border:1px solid transparent;border-radius:4px;padding:7px 16px;cursor:pointer}
+.days-pick button:hover{background:var(--shoal-2)}.days-pick button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.hide-read{margin-left:16px;display:flex;gap:8px;align-items:center;cursor:pointer}.hide-read input{accent-color:var(--mark);width:17px;height:17px}
+.up h2 .sw{margin-right:12px;width:13px;height:13px}.up h2 .n{color:var(--ink-2);font-weight:400}
+.also{margin-top:16px}.also a{font-weight:650;margin-right:22px}
+.rest{margin-top:48px}.rest h2{font:600 1.5rem/1.3 "Source Serif 4",Georgia,serif;padding-bottom:12px;border-bottom:2px solid var(--ink)}
+.listing section>p{margin-top:16px}
+@media(max-width:760px){.savedlink{margin-left:auto}.brand{margin-right:0}.hide-read{margin-left:0;width:100%}.reader div a+a{margin-left:12px}.reader b{display:block}}

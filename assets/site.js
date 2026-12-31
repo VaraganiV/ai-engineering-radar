@@ -43,6 +43,116 @@
     links.forEach((_, id) => { const el = document.getElementById(id); if (el) seen.observe(el); });
   }
 
+  // ---- reading history, kept only in this browser
+  const box = {
+    get(k, d) { try { return JSON.parse(localStorage.getItem('radar-' + k)) ?? d; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem('radar-' + k, JSON.stringify(v)); } catch (e) {} }
+  };
+  const read = box.get('read', {}), saved = box.get('saved', []);
+  const node = (tag, text, cls) => { const n = document.createElement(tag); n.textContent = text; if (cls) n.className = cls; return n; };
+
+  const savedLink = document.querySelector('.savedlink');
+  const showCount = () => { savedLink.textContent = saved.length ? `Saved ${saved.length}` : 'Saved'; };
+  showCount();
+  function saveButton(u, title) {
+    const b = node('button', '', 'save');
+    b.type = 'button';
+    const paint = () => { const on = saved.some(s => s.u === u); b.textContent = on ? 'Saved' : 'Save'; b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', (on ? 'Remove from saved: ' : 'Save for later: ') + title); };
+    b.addEventListener('click', () => {
+      const i = saved.findIndex(s => s.u === u);
+      i < 0 ? saved.unshift({ u, t: title }) : saved.splice(i, 1);
+      box.set('saved', saved); paint(); showCount();
+    });
+    paint();
+    return b;
+  }
+
+  document.querySelectorAll('li[data-u], .feature').forEach(li => {
+    const u = li.dataset.u, title = (li.querySelector('h2, h3') || li.querySelector('a')).textContent;
+    if (read[u]) li.classList.add('is-read');
+    const more = li.querySelector('.more');
+    more ? more.after(saveButton(u, title)) : li.append(saveButton(u, title));
+  });
+
+  const art = document.querySelector('article.prose[data-u]');
+  if (art) {
+    const u = art.dataset.u, title = document.querySelector('h1').textContent;
+    document.querySelector('.tools').append(saveButton(u, title));
+    const at = () => Math.max(0, Math.min(1, (innerHeight - art.getBoundingClientRect().top) / art.offsetHeight));
+    const place = box.get('place', null);
+    if (new URLSearchParams(location.search).has('resume') && place && place.u === u)
+      scrollTo({ top: art.getBoundingClientRect().top + scrollY + place.p * art.offsetHeight - innerHeight, behavior: 'instant' });
+    let wait = 0;
+    const opened = Date.now();
+    const note = () => {
+      wait = 0;
+      const p = at();
+      if (p > .85) {
+        if (Date.now() - opened < 8000) { wait = setTimeout(note, 8000); return; }
+        if (!read[u]) { read[u] = 1; box.set('read', read); }
+        if ((box.get('place', null) || {}).u === u) box.set('place', null);
+      } else if (scrollY > 200) box.set('place', { u, t: title, p });
+    };
+    addEventListener('scroll', () => { wait ||= setTimeout(note, 400); }, { passive: true });
+  }
+
+  // home: what is new since the last visit, and where you stopped
+  const known = document.getElementById('known');
+  if (known) {
+    const list = JSON.parse(known.textContent), v = box.get('visit', null), now = Date.now();
+    const visit = !v ? { base: list, cur: list } : now - v.t > 18e5 ? { base: v.cur, cur: list } : { base: v.base, cur: list };
+    box.set('visit', { ...visit, t: now });
+    const fresh = list.filter(u => !visit.base.includes(u)), place = box.get('place', null), p = document.getElementById('since');
+    if (fresh.length) {
+      p.append(node('strong', `${fresh.length === 80 ? '80 or more' : fresh.length} new since your last visit.`), ' ');
+      document.querySelectorAll('li[data-u], .feature').forEach(li => { if (fresh.includes(li.dataset.u) && !read[li.dataset.u]) li.classList.add('is-new'); });
+    }
+    if (place && place.p > .05) {
+      const a = node('a', place.t);
+      a.href = root + place.u + '?resume';
+      p.append('Continue reading: ', a);
+    }
+    p.hidden = !p.childNodes.length;
+  }
+
+  // catch-up page: choose the number of days
+  const up = document.querySelector('.up');
+  if (up) {
+    const btns = [...document.querySelectorAll('.days-pick button')], hide = document.getElementById('hideread'), count = document.getElementById('upcount');
+    const tail = count.textContent.replace(/^.*?up to/, 'up to');
+    let n = 7;
+    const show = () => {
+      let total = 0;
+      up.querySelectorAll('section').forEach(s => {
+        let k = 0;
+        s.querySelectorAll('li').forEach(li => { li.hidden = +li.dataset.age >= n || (hide.checked && li.classList.contains('is-read')); k += !li.hidden; });
+        s.hidden = !k; s.querySelector('.n').textContent = k; total += k;
+      });
+      btns.forEach(b => b.setAttribute('aria-pressed', +b.dataset.days === n));
+      count.textContent = total ? `${total} article${total === 1 ? '' : 's'} from ${n} days ${tail}` : 'Nothing left to read here. Try more days.';
+    };
+    const fromHash = () => { const h = +location.hash.slice(1); if (btns.some(b => +b.dataset.days === h)) n = h; show(); };
+    btns.forEach(b => b.addEventListener('click', () => { n = +b.dataset.days; history.replaceState(null, '', '#' + n); show(); }));
+    hide.addEventListener('change', show);
+    addEventListener('hashchange', fromHash);
+    fromHash();
+  }
+
+  // saved page
+  const mine = document.getElementById('saved');
+  if (mine) {
+    const paint = () => { document.getElementById('nosaved').hidden = saved.length > 0; };
+    saved.slice().forEach(s => {
+      const li = document.createElement('li'), a = node('a', s.t), b = saveButton(s.u, s.t);
+      a.href = root + s.u;
+      if (read[s.u]) li.className = 'is-read';
+      b.addEventListener('click', paint);
+      li.append(a, b);
+      mine.append(li);
+    });
+    paint();
+  }
+
   // search page
   const q = document.getElementById('q');
   if (q) {

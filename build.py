@@ -29,6 +29,7 @@ HIDE_INTERVIEW = True  # True removes interview challenges and talking points
 HIDE_SUCCESS_CRITERIA = True  # leaves out the "you should be able to" checklist
 RADAR_DAYS = 28
 NEWS_DAYS = 14
+CATCH_UP = (3, 7, 14, 30)  # choices on the catch-up page, in days
 PER_PAGE = 15
 TAGLINE = "Stay ahead of how software gets built"
 INTRO = ("AI Engineering Radar follows the engineers and teams building with AI agents in the open. Each day it picks a few "
@@ -128,6 +129,7 @@ def inline(text):
 
 def plain(text):
     text = re.sub(r"```.*?```", " ", text, flags=re.S)
+    text = re.sub(r"\s*\([^()]*https?://[^()]*\)", "", re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text))
     text = re.sub(r"https?://\S+", " ", text)
     text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text)
     return re.sub(r"\s+", " ", re.sub(r"[*_`#>|]", "", text)).strip()
@@ -366,8 +368,8 @@ def build_page(page, newer, older, pool):
     same_day = f'<p class="sameday"><a href="{link(root, page["day_url"])}">Everything from {day(page["date"])}</a></p>' if kind == "story" else ""
     html_body = (f'<header class="head withcover"><div><nav class="crumbs" aria-label="Breadcrumb"><a href="{link(root, parent[0])}">{parent[1]}</a></nav>'
                  f'<h1>{esc(page["title"])}</h1>{sub}<p class="meta">{meta_line(page)}</p>'
-                 f'<p class="topics">{topic_links(root, page["topics"])}</p></div>{cover(topic, page["url"])}</header>{toc_html}'
-                 f'<article class="prose">{body}{same_day}</article><div class="after">{pager}{rel}</div>')
+                 f'<p class="topics">{topic_links(root, page["topics"])}</p><p class="tools"></p></div>{cover(topic, page["url"])}</header>{toc_html}'
+                 f'<article class="prose" data-u="{page["url"]}">{body}{same_day}</article><div class="after">{pager}{rel}</div>')
     ld = {"@context": "https://schema.org", "@type": "BlogPosting", "headline": page["title"],
           "description": page["desc"], "url": SITE_URL + page["url"]}
     if "date" in page:
@@ -393,7 +395,7 @@ def posts(items, root, ids=False):
     for p in items:
         url, t = link(root, p["url"]), p["topics"][0]
         mark = f' id="{slugify(p["title"])}"' if ids else ""
-        out.append(f'<li{mark}><a class="thumb" href="{url}" tabindex="-1" aria-hidden="true">{cover(t, p["url"])}</a><div><h3><a href="{url}">{esc(p["title"])}</a></h3>'
+        out.append(f'<li{mark} data-u="{p["url"]}"><a class="thumb" href="{url}" tabindex="-1" aria-hidden="true">{cover(t, p["url"])}</a><div><h3><a href="{url}">{esc(p["title"])}</a></h3>'
                    f'<p>{esc(p["desc"])}</p><a class="more" href="{url}">Read the full article</a>'
                    f'<p class="meta">{meta_line(p)} <a href="{link(root, f"topics/{t}/")}">{TOPIC[t][0]}</a></p></div></li>')
     return f'<ul class="posts">{"".join(out)}</ul>'
@@ -606,10 +608,98 @@ def build_new(lessons, stream):
     arts = "".join(f'<li>{swatch(p["topics"][0])}<a href="{link("../", p["url"])}">{esc(p["title"])}</a></li>' for p in stream[:10])
     write("new/", "New and latest | AI Engineering Radar", "Launches, releases and research in AI engineering from the last two weeks.",
           '<header class="head"><h1>New and latest</h1><p class="standfirst">Launches, releases and research from the last two weeks. '
-          f'Each story appears once, on the day it was first picked up.</p><p class="meta">Updated {day(latest)}</p></header>'
+          f'Each story appears once, on the day it was first picked up.</p><p class="meta">Updated {day(latest)}</p>'
+          '<p class="also"><a href="../catch-up/">Catch up by topic</a> <a href="../weekly/">Weekly best</a></p></header>'
           f'<div class="stream"><div class="listing">{left or "<p>Nothing new in the last two weeks.</p>"}</div><aside class="side"><h2>Newest articles</h2><ul class="found">{arts}</ul>'
           f'<p class="allnew"><a class="all" href="../digest/">All articles</a></p></aside></div>', active="new/", cls="index")
     return fresh
+
+
+def one_line(p):
+    """The first sentence only, for places that need one line per article."""
+    if p["kind"] != "story":
+        return p["desc"]
+    first = plain(p["blocks"][0][1].strip().split("\n\n")[0])
+    m = re.match(r"(.{40,}?[a-z0-9)”%][.!?])(?=\s+[A-Z@“])", first)
+    first = m[1] if m else first
+    return (first if len(first) <= 175 else first[:165].rsplit(" ", 1)[0].rstrip(",;:—– ") + "…").rstrip(":")
+
+
+def lines(items, root, attrs=None):
+    return '<ul class="lines">' + "".join(
+        f'<li data-u="{p["url"]}"{attrs(p) if attrs else ""}><a href="{link(root, p["url"])}">{esc(p["title"])}</a> <span>{esc(one_line(p))}</span></li>' for p in items) + "</ul>"
+
+
+def build_catch_up(stream):
+    """Every article from the last month on one page; site.js narrows it to the days asked for."""
+    latest = stream[0]["date"]
+    items = [p for p in stream if (latest - p["date"]).days < max(CATCH_UP)]
+    groups = ""
+    for name, slug, _, _ in TOPICS:
+        mine = [p for p in items if p["topics"][0] == slug]
+        if mine:
+            groups += (f'<section class="t-{slug}"><h2>{swatch(slug)}{name} <span class="n">{len(mine)}</span></h2>' +
+                       lines(mine, "../", lambda p: f' data-age="{(latest - p["date"]).days}"') + "</section>")
+    pick = "".join(f'<button type="button" data-days="{n}" aria-pressed="{str(n == max(CATCH_UP)).lower()}">{n} days</button>' for n in CATCH_UP)
+    write("catch-up/", "Catch up | AI Engineering Radar", "Every recent article in one line, grouped by topic.",
+          '<header class="head"><h1>Catch up</h1><p class="standfirst">Everything you missed, one line each. Choose how far back to go.</p></header>'
+          f'<div class="days-pick" role="group" aria-label="How far back">{pick}<label class="hide-read"><input type="checkbox" id="hideread"> Hide what I’ve read</label></div>'
+          f'<p class="meta" id="upcount" role="status">{len(items)} articles up to {day(latest)}</p><div class="listing up">{groups}</div>', cls="index", active="new/")
+
+
+def build_weekly(stream, lessons, news):
+    """One page per week, Monday to Sunday. Picks come from content/weekly.json, or are chosen by topic and day."""
+    path = CONTENT / "weekly.json"
+    chosen = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    weeks = {}
+    for p in stream:
+        weeks.setdefault(p["date"] - dt.timedelta(days=p["date"].weekday()), []).append(p)
+    newest, pages = max(weeks), []
+    for monday, items in sorted(weeks.items(), reverse=True):
+        if len(items) < 8 and monday != newest:
+            continue
+        picks = [p for t in chosen.get(monday.isoformat(), []) for p in items if p["title"].startswith(t)]
+        for p in items:  # fill up to five, preferring topics and days not used yet
+            if len(picks) >= 5:
+                break
+            if p not in picks and all(p["topics"][0] != q["topics"][0] and p["date"] != q["date"] for q in picks):
+                picks.append(p)
+        for p in items:
+            if len(picks) >= 5:
+                break
+            if p not in picks:
+                picks.append(p)
+        pages.append(dict(monday=monday, items=items, picks=picks[:5], url=f"weekly/{monday.isoformat()}/"))
+    for i, w in enumerate(pages):
+        a, b = w["monday"], w["monday"] + dt.timedelta(days=6)
+        w["name"] = f'{a.day}{"" if a.month == b.month else a.strftime(" %B")}{"" if a.year == b.year else a.strftime(" %Y")} to {day(b)}'
+    for i, w in enumerate(pages):
+        count = {}
+        for p in w["items"]:
+            count[p["topics"][0]] = count.get(p["topics"][0], 0) + 1
+        top = max(count, key=count.get)
+        rest = [p for p in w["items"] if p not in w["picks"]]
+        told = [n for n in news if w["monday"] <= n["date"] < w["monday"] + dt.timedelta(days=7)][:5]
+        brief = "".join(f'<li>{esc(shorten(n["title"] + ". " + n["text"] if n["title"] else n["text"], 180))}</li>' for n in told)
+        other = "".join(f'<li><a href="../../{x["url"]}">{x["name"]}</a></li>' for x in pages if x is not w)
+        write(w["url"], f'The best of {w["name"]} | AI Engineering Radar', f'Five articles worth your time from {w["name"]}.',
+              f'<header class="head"><nav class="crumbs" aria-label="Breadcrumb"><a href="../">Weekly best</a></nav><h1>{w["name"]}</h1>'
+              f'<p class="standfirst">Five worth your time out of {len(w["items"])}. The busiest topic was <a href="../../topics/{top}/">{TOPIC[top][0]}</a>, with {count[top]} articles.</p></header>'
+              f'<div class="stream"><div>{posts(w["picks"], "../../")}</div><aside class="side">' +
+              (f'<h2>Also happened</h2><ul class="lessons">{brief}</ul>' if brief else "") + (f'<h2>Other weeks</h2><ul class="lessons">{other}</ul>' if other else "") +
+              f'</aside></div><section class="rest"><h2>The rest, in one line each</h2>{lines(rest, "../../")}</section>', cls="index", active="new/")
+    cards = "".join(f'<section><h2><a href="../{w["url"]}">{w["name"]}</a></h2>{lines(w["picks"], "../")}<p><a class="all" href="../{w["url"]}">See the whole week</a></p></section>' for w in pages)
+    write("weekly/", "Weekly best | AI Engineering Radar", "The five articles worth your time each week.",
+          '<header class="head"><h1>Weekly best</h1><p class="standfirst">Short on time? Read five articles a week and stay current.</p></header>'
+          f'<div class="listing">{cards}</div>', cls="index", active="new/")
+    return pages
+
+
+def build_saved():
+    write("saved/", "Saved | AI Engineering Radar", "Your reading list.",
+          '<header class="head"><h1>Saved for later</h1><p class="standfirst">Your reading list, kept in this browser.</p></header>'
+          '<ul class="lines" id="saved"></ul><p id="nosaved">Nothing saved yet. Choose “Save” on any article and it will wait for you here.</p>',
+          cls="index", head='<meta name="robots" content="noindex">')
 
 
 def build_radar(pool):
@@ -624,7 +714,7 @@ def build_radar(pool):
           '<header class="head"><h1>What’s moving in AI engineering</h1><p class="standfirst">Every mark is an article. New ones appear at the centre and drift '
           'outward as they age, one ring a week, so a crowded middle means a topic is busy right now.</p></header>'
           f'<div class="scope" data-latest="{latest.isoformat()}" data-days="{RADAR_DAYS}"><div class="chart">{radar(items, latest, "../")}<div class="tip" hidden></div></div>'
-          f'<div class="panel"><div class="replay"><button type="button" class="button" id="play">Replay four weeks</button>'
+          f'<div class="panel"><div class="replay"><button type="button" class="quiet" id="play">Replay four weeks</button>'
           f'<button type="button" class="quiet" id="sweep">Stop the sweep</button>'
           f'<label for="when">Showing <output id="date">{day(latest)}</output></label><input id="when" type="range" min="0" max="{RADAR_DAYS - 1}" value="{RADAR_DAYS - 1}"></div>'
           f'<h2>Topics</h2><ul class="chips">{chips}</ul><h2 id="listname">Newest articles</h2><ul class="found">{newest}</ul>'
@@ -632,7 +722,7 @@ def build_radar(pool):
           head=f'<script src="../assets/radar.js?v={VER}" defer></script>')
 
 
-def build_home(lessons, guides, stream, pool, fresh):
+def build_home(lessons, guides, stream, pool, fresh, weeks):
     """The blog: newest article first, PER_PAGE at a time, at / then page/2/, page/3/ and so on."""
     chunks = [stream[i:i + PER_PAGE] for i in range(0, len(stream), PER_PAGE)] or [[]]
     for n, chunk in enumerate(chunks, 1):
@@ -648,10 +738,15 @@ def build_home(lessons, guides, stream, pool, fresh):
         chart = f'<a class="miniradar" href="{link(root, "radar/")}" aria-label="Open the radar">{radar(marks, latest, root, mini=True)}<span>Explore the radar</span></a>' if marks and n == 1 else ""
         stats = f'<p class="meta">{len(stream)} articles in {len(TOPICS)} topics. Last updated {day(latest)}.</p>' if marks else ""
         top = f'<header class="mast"><div><h1>{TAGLINE}</h1><p class="standfirst">{INTRO}</p>{stats}</div>{chart}</header>'
+        if n == 1:
+            known = json.dumps([p["url"] for p in stream[:80]], separators=(",", ":"))
+            ups = "".join(f'<a href="catch-up/#{d}">{d} days</a>' for d in CATCH_UP)
+            top += (f'<nav class="reader" aria-label="Catch up"><p class="since" id="since" hidden></p><div><b>Catch up on the last</b>{ups}</div>'
+                    f'<div><a href="{weeks[0]["url"]}">This week’s best five</a></div></nav><script type="application/json" id="known">{known}</script>')
         if n == 1 and chunk:
             p, chunk = chunk[0], chunk[1:]
             u = link(root, p["url"])
-            top += (f'<article class="feature"><a class="thumb" href="{u}" tabindex="-1" aria-hidden="true">{cover(p["topics"][0], p["url"])}</a>'
+            top += (f'<article class="feature" data-u="{p["url"]}"><a class="thumb" href="{u}" tabindex="-1" aria-hidden="true">{cover(p["topics"][0], p["url"])}</a>'
                     f'<div><h2><a href="{u}">{esc(p["title"])}</a></h2><p>{esc(p["desc"])}</p><a class="more" href="{u}">Read the full article</a><p class="meta">{meta_line(p)} '
                     f'<a href="{link(root, "topics/" + p["topics"][0] + "/")}">{TOPIC[p["topics"][0]][0]}</a></p></div></article>')
         elif n > 1:
@@ -723,9 +818,12 @@ def main():
     build_radar(pool)
     stream = sorted(articles + lessons, key=lambda p: p["date"], reverse=True)
     fresh = build_new(lessons, stream)
-    build_home(lessons, guides, stream, pool, fresh)
+    build_catch_up(stream)
+    weeks = build_weekly(stream, lessons, news_items(lessons))
+    build_saved()
+    build_home(lessons, guides, stream, pool, fresh, weeks)
     build_search(pool)
-    paths = [("", ""), ("digest/", ""), ("leadership/", ""), ("topics/", ""), ("guides/", ""), ("radar/", ""), ("new/", "")]
+    paths = [("", ""), ("digest/", ""), ("leadership/", ""), ("topics/", ""), ("guides/", ""), ("radar/", ""), ("new/", ""), ("catch-up/", ""), ("weekly/", "")] + [(w["url"], "") for w in weeks]
     paths += [(f"topics/{t[1]}/", "") for t in TOPICS] + [(g["url"], "") for g in guides]
     paths += [(p["url"], p["date"].isoformat()) for p in digests + stream]
     build_meta(stream, paths)
