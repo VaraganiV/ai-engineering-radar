@@ -29,7 +29,9 @@ HIDE_INTERVIEW = True  # True removes interview challenges and talking points
 HIDE_SUCCESS_CRITERIA = True  # leaves out the "you should be able to" checklist
 RADAR_DAYS = 28
 PER_PAGE = 15
-TAGLINE = "Notes on building software with AI agents"
+TAGLINE = "How software gets built with AI agents"
+INTRO = ("AI Engineering Radar follows the engineers and teams doing this work in the open. Each day it picks a few "
+         "ideas worth your time, explains how they work and gives you something to try.")
 
 # Headings in the source files, and what readers see instead. "" removes the heading only.
 HEADINGS = {
@@ -63,8 +65,8 @@ TOPICS = [
 ]
 TOPIC = {t[1]: t for t in TOPICS}
 SECTIONS = {
-    "digest": ("Articles", "Everything published here, newest first."),
-    "leadership": ("Leadership", "Longer reads on running engineering teams that work with AI agents."),
+    "digest": ("Articles", "Daily finds, newest first", "Three or four a day, from people building real things with coding agents. Scan the headlines and open what you need."),
+    "leadership": ("Leadership", "Leading teams that build with agents", "Longer reads for engineering leaders on governance, measurement, platform choices and how roles change."),
 }
 
 ROOT = Path(__file__).resolve().parent
@@ -95,11 +97,23 @@ md.add_render_rule("table_open", _table_open)
 md.add_render_rule("table_close", lambda self, t, i, o, e: "</table></div>\n")
 
 
+def short_link(m):
+    """Show a bare address as 'karthik on X' or 'github.com/owner/repo', not the whole URL."""
+    host, _, path = re.sub(r"^https?://(www\.)?", "", m[0]).partition("/")
+    bits = [p for p in path.split("?")[0].split("/") if p]
+    if host in ("x.com", "twitter.com") and bits:
+        label = "post on X" if bits[0] == "i" else f"@{bits[0]} on X"
+    else:
+        label = "/".join([host] + (bits[:2] if host == "github.com" else []))
+    label = re.sub(r"([_*\[\]])", r"\\\1", label)
+    return f"[{label}](<{m[0]}>)"
+
+
 def autolink(text):
     """Wrap bare URLs in <> so they become links, leaving code and existing links alone."""
     parts = re.split(r"(```.*?```|`[^`\n]*`|\]\([^)]*\)|<https?://[^>]*>)", text, flags=re.S)
     for i in range(0, len(parts), 2):
-        parts[i] = re.sub(r"https?://[^\s<>)\]]*[^\s<>)\].,;:!?*_'\"”’]", r"<\g<0>>", parts[i])
+        parts[i] = re.sub(r"https?://[^\s<>)\]]*[^\s<>)\].,;:!?*_'\"”’]", short_link, parts[i])
     return "".join(parts)
 
 
@@ -123,8 +137,13 @@ def slugify(text, limit=70):
 
 
 def shorten(text, n=170):
+    """Cut at the end of a sentence where there is one, so previews read as finished text."""
     if len(text) <= n:
-        return text
+        return text.rstrip(":")
+    ends = [m.end() for m in re.finditer(r"[a-z0-9)”\"’%][.!?][)”\"]?(?=\s+[A-Z@“\"])", text[:n + 60])]
+    ends = [e for e in ends if e >= 60]
+    if ends:
+        return text[:ends[-1]]
     return text[:n].rsplit(" ", 1)[0].rstrip(",;:.–—- ") + "…"
 
 
@@ -384,6 +403,15 @@ def rows(items, root, desc=False):
     return f'<ul class="rows">{"".join(out)}</ul>'
 
 
+def swatch(slug):
+    return f'<i class="sw t-{slug}"></i>'
+
+
+def tag(root, p):
+    t = p["topics"][0]
+    return f'<a class="tag" href="{link(root, f"topics/{t}/")}">{TOPIC[t][0]}</a>'
+
+
 def by_month(pages):
     months = {}
     for p in pages:
@@ -393,10 +421,11 @@ def by_month(pages):
 
 def build_listing(kind, pages):
     root = "../"
-    label, blurb = SECTIONS[kind]
+    label, title, blurb = SECTIONS[kind]
     months = by_month(pages)
     jump = "".join(f'<a href="#{slugify(m)}">{m} <span>{len(ps)}</span></a>' for m, ps in months.items())
-    parts = [f'<header class="head"><h1>{label}</h1><p class="standfirst">{blurb}</p></header>',
+    parts = [f'<header class="head withcover"><div><h1>{title}</h1><p class="standfirst">{blurb}</p></div>'
+             f'{cover("skills-and-instructions" if kind == "digest" else "operating-model", title)}</header>',
              f'<nav class="months" aria-label="Months">{jump}</nav><div class="listing">']
     if not pages:
         parts.append(f"<p>No entries yet. Add a file to content/{kind}/ and push.</p>")
@@ -405,9 +434,9 @@ def build_listing(kind, pages):
         for p in ps:
             date = f'<a class="date" href="{link(root, p["url"])}"><time datetime="{p["date"].isoformat()}"><b>{p["date"].day}</b> {p["date"].strftime("%a")}</time></a>'
             if kind == "digest":
-                inner = "<ul>" + "".join(f'<li><a href="{link(root, s["url"])}">{esc(s["title"])}</a></li>' for s in p["stories"]) + "</ul>"
+                inner = "<ul>" + "".join(f'<li>{swatch(s["topics"][0])}<a href="{link(root, s["url"])}">{esc(s["title"])}</a>{tag(root, s)}</li>' for s in p["stories"]) + "</ul>"
             else:
-                inner = f'<div><a class="lesson" href="{link(root, p["url"])}">{esc(p["title"])}</a><p>{esc(p["desc"])}</p></div>'
+                inner = f'<div class="long">{tag(root, p)}<a class="lesson" href="{link(root, p["url"])}">{esc(p["title"])}</a><p>{esc(p["desc"])}</p></div>'
             parts.append(f"<li>{date}{inner}</li>")
         parts.append("</ol></section>")
     parts.append("</div>")
@@ -418,21 +447,29 @@ def build_topics(pool):
     cards = []
     for name, slug, blurb, _ in TOPICS:
         items = [p for p in pool if slug in p["topics"]]
-        cards.append(f'<li>{cover(slug, slug)}<a href="{link("../", f"topics/{slug}/")}">{name}</a><p>{blurb}</p><span>{len(items)} articles</span></li>')
+        dated = [p for p in items if "date" in p]
+        newest = ([p for p in dated if p["topics"][0] == slug] or dated)[:3]
+        latest = "".join(f'<li><a href="{link("../", p["url"])}">{esc(p["title"])}</a></li>' for p in newest)
+        url = link("../", f"topics/{slug}/")
+        cards.append(f'<li class="card t-{slug}"><a class="art" href="{url}" tabindex="-1" aria-hidden="true">{cover(slug, slug)}</a>'
+                     f'<div><h2><a href="{url}">{name}</a></h2><p>{blurb}</p><ul>{latest}</ul>'
+                     f'<a class="all" href="{url}">All {len(items)} articles</a></div></li>')
         groups = [("Guides", "guides"), ("Leadership", "leadership"), ("Articles", "story")]
         body = "".join(f"<section><h2>{h}</h2>{rows([i for i in items if i['kind'] == k], '../../', True)}</section>"
                        for h, k in groups if any(i["kind"] == k for i in items))
         write(f"topics/{slug}/", f"{name} | AI Engineering Radar", blurb,
-              f'<header class="head"><nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a> / <a href="../">Topics</a></nav>'
-              f'<h1>{name}</h1><p class="standfirst">{blurb}</p></header><div class="listing">{body}</div>', active="topics/", cls="index")
-    write("topics/", "Topics | AI Engineering Radar", "Pick a subject and read everything on it.",
-          f'<header class="head"><h1>Topics</h1><p class="standfirst">Pick a subject and read everything on it.</p></header>'
-          f'<ul class="topicgrid">{"".join(cards)}</ul>', active="topics/", cls="index")
+              f'<header class="head withcover"><div><nav class="crumbs" aria-label="Breadcrumb"><a href="../">Topics</a></nav>'
+              f'<h1>{name}</h1><p class="standfirst">{blurb}</p><p class="meta">{len(items)} articles</p></div>{cover(slug, slug)}</header>'
+              f'<div class="listing">{body}</div>', active="topics/", cls="index")
+    write("topics/", "Topics | AI Engineering Radar", "Every article, grouped into eight parts of the AI engineering stack.",
+          '<header class="head"><h1>Eight ways into AI engineering</h1><p class="standfirst">Every article sits under the part of the stack it is about, '
+          'from the tools an agent calls to the way a team is run.</p></header>'
+          f'<ul class="cards">{"".join(cards)}</ul>', active="topics/", cls="index")
 
 
 # ---------------------------------------------------------------- the radar
-def radar(items, latest):
-    """Each mark is a story or lesson. Direction is its topic, distance is its age."""
+def radar(items, latest, root, mini=False):
+    """Direction is the topic, distance is the age. assets/radar.js uses the same inner and outer radii."""
     size, outer, inner = 640, 262, 52
     c, step = size / 2, 360 / len(TOPICS)
 
@@ -440,65 +477,89 @@ def radar(items, latest):
         a = math.radians(deg - 90)
         return c + r * math.cos(a), c + r * math.sin(a)
 
-    def radius(age):
-        return inner + (age + 0.5) / RADAR_DAYS * (outer - inner)
-
-    s = [f'<svg class="radar" viewBox="0 0 {size} {size}" role="group" aria-label="Radar of recent entries by topic">']
+    box = "54 54 532 532" if mini else f"0 0 {size} {size}"
+    s = [f'<svg class="radar{" mini" if mini else ""}" viewBox="{box}" ' + ('aria-hidden="true">' if mini else 'role="group" aria-label="Radar of recent articles by topic">')]
     for week in range(RADAR_DAYS // 7, 0, -1):
         r = inner + week * 7 / RADAR_DAYS * (outer - inner)
         s.append(f'<circle class="ring w{week}" cx="{c}" cy="{c}" r="{r:.1f}"/>')
-    s.append(f'<circle class="hub" cx="{c}" cy="{c}" r="{inner}"/>')
+    # the beam is a fan of thin slices that fade out behind its leading edge
+    slices = ""
+    for k in range(14):
+        (x1, y1), (x2, y2) = xy(outer, -4 * (k + 1)), xy(outer, -4 * k)
+        slices += f'<path d="M{c} {c}L{x1:.1f} {y1:.1f}A{outer} {outer} 0 0 1 {x2:.1f} {y2:.1f}z" opacity="{.42 * (1 - k / 14) ** 1.6:.3f}"/>'
+    s.append(f'<g class="beam">{slices}<path class="edge" d="M{c} {c}V{c - outer}"/></g>')
     for i in range(len(TOPICS)):
         (x1, y1), (x2, y2) = xy(inner, i * step), xy(outer, i * step)
         s.append(f'<line class="spoke" x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}"/>')
-    for i, (name, slug, _, _) in enumerate(TOPICS):
-        a0, a1 = i * step + 1, (i + 1) * step - 1
-        r = outer + 14
-        flip = 90 < (a0 + a1) / 2 < 270  # keep the lower labels the right way up
-        if flip:
-            r += 11
-            (x1, y1), (x2, y2), sweep = xy(r, a1), xy(r, a0), 0
-        else:
-            (x1, y1), (x2, y2), sweep = xy(r, a0), xy(r, a1), 1
-        s.append(f'<path id="arc{i}" d="M{x1:.1f} {y1:.1f}A{r} {r} 0 0 {sweep} {x2:.1f} {y2:.1f}" fill="none"/>'
-                 f'<a href="../topics/{slug}/"><text class="sector"><textPath href="#arc{i}" startOffset="50%" text-anchor="middle">{name}</textPath></text></a>')
+    if not mini:
+        for i, (name, slug, _, _) in enumerate(TOPICS):
+            a0, a1 = i * step + 1, (i + 1) * step - 1
+            r = outer + 14
+            if 90 < (a0 + a1) / 2 < 270:  # keep the lower labels the right way up
+                r += 11
+                (x1, y1), (x2, y2), sweep = xy(r, a1), xy(r, a0), 0
+            else:
+                (x1, y1), (x2, y2), sweep = xy(r, a0), xy(r, a1), 1
+            s.append(f'<path id="arc{i}" d="M{x1:.1f} {y1:.1f}A{r} {r} 0 0 {sweep} {x2:.1f} {y2:.1f}" fill="none"/>'
+                     f'<a href="{root}topics/{slug}/"><text class="sector"><textPath href="#arc{i}" startOffset="50%" text-anchor="middle">{name}</textPath></text></a>')
+    perday, mid = (outer - inner) / RADAR_DAYS, 145
     placed = []
     for i, (_, slug, _, _) in enumerate(TOPICS):
         for it in [p for p in items if p["topics"][0] == slug]:
-            r = radius((latest - it["date"]).days)
-            pad = min(step / 2 - 1, math.degrees(11 / r))
-            lo, hi = i * step + pad, (i + 1) * step - pad
+            age = (latest - it["date"]).days
+            lo, hi = i * step + 6, (i + 1) * step - 6
             seed = int(hashlib.md5(it["url"].encode()).hexdigest(), 16) % 97 / 97
             best = None
             for n in range(60):  # try spots across the sector and keep the roomiest
                 deg = lo + ((seed + n * 0.618) % 1) * (hi - lo)
-                p = xy(r, deg)
-                gap = min((math.dist(p, q) for q in placed), default=99)
+                gap = min((math.hypot((age - q[0]) * perday, math.radians(deg - q[1]) * mid) for q in placed), default=99)
                 if best is None or gap > best[0]:
-                    best = (gap, p)
-                if gap > 17:
+                    best = (gap, deg)
+                if gap > 18:
                     break
-            x, y = best[1]
-            placed.append((x, y))
-            mark = (f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5.6"/>' if it["kind"] == "story" else
-                    f'<rect x="{x - 5:.1f}" y="{y - 5:.1f}" width="10" height="10" transform="rotate(45 {x:.1f} {y:.1f})"/>')
-            s.append(f'<a class="blip {it["kind"]}" tabindex="-1" href="{link("../", it["url"])}" data-date="{short_day(it["date"])}" '
-                     f'data-title="{esc(it["title"])}" aria-label="{esc(it["title"])}"><circle class="hit" cx="{x:.1f}" cy="{y:.1f}" r="9"/>{mark}</a>')
-    s.append(f'<text class="now" x="{c}" y="{c - 3}" text-anchor="middle">{latest.day}</text>'
-             f'<text class="nowm" x="{c}" y="{c + 17}" text-anchor="middle">{latest.strftime("%b")}</text></svg>')
+            deg = best[1]
+            placed.append((age, deg))
+            shown = age < RADAR_DAYS
+            if mini and not shown:
+                continue
+            x, y = xy(inner + (min(age, RADAR_DAYS) + .5) * perday, deg)
+            mark = '<circle class="m" r="5.8"/>' if it["kind"] == "story" else '<path class="m" d="M0-7.4 7.4 0 0 7.4-7.4 0z"/>'
+            style = f'style="transform:translate({x:.1f}px,{y:.1f}px);--a:{deg:.1f}"'
+            if mini:
+                s.append(f'<g class="blip t-{slug}" {style}>{mark}</g>')
+            else:
+                s.append(f'<a class="blip t-{slug}{"" if shown else " off"}" {style} tabindex="-1" href="{link(root, it["url"])}" data-n="{age}" data-a="{deg:.1f}" '
+                         f'data-s="{slug}" data-d="{short_day(it["date"])}" data-t="{esc(it["title"])}" aria-label="{esc(it["title"])}"><circle class="hit" r="11"/>{mark}</a>')
+    s.append(f'<circle class="hub" cx="{c}" cy="{c}" r="{inner - 6}"/>')
+    s.append(f'<text class="now" x="{c}" y="{c - 1}" text-anchor="middle">{latest.day}</text>'
+             f'<text class="nowm" x="{c}" y="{c + 19}" text-anchor="middle">{latest.strftime("%b")}</text></svg>')
     return "".join(s)
 
 
-def build_radar(pool):
+def recent_items(pool, days):
     dated = [p for p in pool if "date" in p]
-    if not dated:
+    latest = max((p["date"] for p in dated), default=None)
+    return latest, sorted((p for p in dated if (latest - p["date"]).days < days), key=lambda p: p["date"], reverse=True)
+
+
+def build_radar(pool):
+    latest, items = recent_items(pool, RADAR_DAYS * 2 - 1)  # twice the window, so the replay starts full
+    if not items:
         return
-    latest = max(p["date"] for p in dated)
-    recent = sorted((p for p in dated if (latest - p["date"]).days < RADAR_DAYS), key=lambda p: p["date"], reverse=True)
-    write("radar/", "Radar | AI Engineering Radar", "Recent articles plotted by topic and age.",
-          f'<header class="head"><h1>Radar</h1><p class="standfirst">Every recent article by topic. Newest at the centre, and each ring is one week.</p></header>'
-          f'<div class="scope">{radar(recent, latest)}<p class="readout" aria-hidden="true"><span class="legend"><i class="c"></i>Article <i class="d"></i>Leadership</span>'
-          f'<span class="hint">Point at a mark to see its title.</span></p></div>', active="radar/", cls="index")
+    now = [p for p in items if (latest - p["date"]).days < RADAR_DAYS]
+    chips = "".join(f'<li><button type="button" class="t-{slug}" data-s="{slug}" aria-pressed="false">{swatch(slug)}{name} '
+                    f'<span>{sum(p["topics"][0] == slug for p in now)}</span></button></li>' for name, slug, _, _ in TOPICS)
+    newest = "".join(f'<li>{swatch(p["topics"][0])}<a href="{link("../", p["url"])}">{esc(p["title"])}</a></li>' for p in now[:6])
+    write("radar/", "Radar | AI Engineering Radar", "Four weeks of AI engineering articles plotted by topic and age.",
+          '<header class="head"><h1>What’s moving in AI engineering</h1><p class="standfirst">Every mark is an article. New ones appear at the centre and drift '
+          'outward as they age, one ring a week, so a crowded middle means a topic is busy right now.</p></header>'
+          f'<div class="scope" data-latest="{latest.isoformat()}" data-days="{RADAR_DAYS}"><div class="chart">{radar(items, latest, "../")}<div class="tip" hidden></div></div>'
+          f'<div class="panel"><div class="replay"><button type="button" class="button" id="play">Replay four weeks</button>'
+          f'<button type="button" class="quiet" id="sweep">Stop the sweep</button>'
+          f'<label for="when">Showing <output id="date">{day(latest)}</output></label><input id="when" type="range" min="0" max="{RADAR_DAYS - 1}" value="{RADAR_DAYS - 1}"></div>'
+          f'<h2>Topics</h2><ul class="chips">{chips}</ul><h2 id="listname">Newest articles</h2><ul class="found">{newest}</ul>'
+          f'<p class="meta key"><i class="c"></i>Article <i class="d"></i>Leadership</p></div></div>', active="radar/", cls="index",
+          head=f'<script src="../assets/radar.js?v={VER}" defer></script>')
 
 
 def build_home(lessons, guides, stream, pool):
@@ -511,7 +572,10 @@ def build_home(lessons, guides, stream, pool):
         aside = (f'<aside class="side"><h2>Topics</h2><ul class="lessons count">{side}</ul>'
                  f'<h2>Leadership</h2><ul class="lessons">' + "".join(f'<li><a href="{link(root, p["url"])}">{esc(p["title"])}</a></li>' for p in lessons[:5]) +
                  f'</ul><h2>Start with these</h2><ul class="lessons">' + "".join(f'<li><a href="{link(root, g["url"])}">{esc(g["title"])}</a></li>' for g in guides) + "</ul></aside>")
-        top = f'<header class="mast"><h1>{TAGLINE}</h1><p>New articles most days, on the tools, patterns and habits that hold up in real engineering.</p></header>'
+        latest, marks = recent_items(pool, RADAR_DAYS)
+        chart = f'<a class="miniradar" href="{link(root, "radar/")}" aria-label="Open the radar">{radar(marks, latest, root, mini=True)}<span>Explore the radar</span></a>' if marks and n == 1 else ""
+        stats = f'<p class="meta">{len(stream)} articles in {len(TOPICS)} topics. Last updated {day(latest)}.</p>' if marks else ""
+        top = f'<header class="mast"><div><h1>{TAGLINE}</h1><p class="standfirst">{INTRO}</p>{stats}</div>{chart}</header>'
         if n == 1 and chunk:
             p, chunk = chunk[0], chunk[1:]
             u = link(root, p["url"])
@@ -523,8 +587,8 @@ def build_home(lessons, guides, stream, pool):
         newer = f'<a rel="prev" href="{link(root, "" if n == 2 else f"page/{n - 1}/")}">Newer articles</a>' if n > 1 else "<span></span>"
         older = f'<a rel="next" href="{link(root, f"page/{n + 1}/")}">Older articles</a>' if n < len(chunks) else "<span></span>"
         body = f'{top}<div class="stream"><div>{posts(chunk, root)}<nav class="pages" aria-label="Pages">{newer}<span>Page {n} of {len(chunks)}</span>{older}</nav></div>{aside}</div>'
-        write(path, "AI Engineering Radar" + (f", page {n}" if n > 1 else f": {TAGLINE.lower().replace('ai ', 'AI ')}"),
-              "Notes on building software with AI agents. New articles most days.", body, cls="home")
+        write(path, "AI Engineering Radar" + (f", page {n}" if n > 1 else f": {TAGLINE[0].lower() + TAGLINE[1:]}"),
+              INTRO, body, cls="home")
     return len(chunks)
 
 
@@ -553,7 +617,7 @@ def build_meta(pages, paths):
         f'<pubDate>{p["date"].strftime("%a, %d %b %Y")} 06:30:00 +0000</pubDate><description>{esc(p["desc"])}</description></item>'
         for p in sorted(pages, key=lambda p: p["date"], reverse=True)[:30])
     (OUT / "feed.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>AI Engineering Radar</title><link>{SITE_URL}</link>'
-                                  f"<description>Notes on building software with AI agents.</description>{items}</channel></rss>", encoding="utf-8")
+                                  f"<description>{esc(INTRO)}</description>{items}</channel></rss>", encoding="utf-8")
     # GitHub shows 404.html at any depth, so its links must be absolute
     write("404/", "Page not found | AI Engineering Radar", "Page not found.",
           '<header class="head"><h1>That page isn’t here</h1><p class="standfirst">The link may be old. Search for the title, or start from the '

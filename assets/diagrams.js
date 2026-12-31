@@ -8,7 +8,7 @@ async function draw() {
   mermaid.initialize({
     startOnLoad: false, theme: 'base', flowchart: { useMaxWidth: false },
     themeVariables: {
-      fontFamily: 'Schibsted Grotesk, system-ui, sans-serif', fontSize: '15px', background: v('--paper'),
+      fontFamily: 'Source Sans 3, system-ui, sans-serif', fontSize: '15px', background: v('--paper'),
       primaryColor: v('--shoal'), primaryTextColor: v('--ink'), primaryBorderColor: v('--ink-2'), lineColor: v('--ink-2'),
       secondaryColor: v('--buff'), tertiaryColor: v('--paper'), clusterBkg: v('--paper'), clusterBorder: v('--rule'),
       edgeLabelBackground: v('--paper'), textColor: v('--ink')

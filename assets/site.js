@@ -20,15 +20,15 @@
     (document.getElementById('q') || document.querySelector('.find input')).focus();
   });
 
-  // radar: show the headline of the mark under the pointer
-  const hint = document.querySelector('.readout .hint');
-  if (hint) {
-    const rest = hint.textContent;
-    document.querySelectorAll('.blip').forEach(b => {
-      b.addEventListener('pointerenter', () => { hint.textContent = b.dataset.date + ': ' + b.dataset.title; hint.classList.add('on'); });
-      b.addEventListener('pointerleave', () => { hint.textContent = rest; hint.classList.remove('on'); });
-    });
-  }
+  // pictures play their motion once, the first time they are seen
+  const pics = document.querySelectorAll('.card, .withcover');
+  const play = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    e.target.classList.add('enter');
+    play.unobserve(e.target);
+    setTimeout(() => e.target.classList.remove('enter'), 3200);
+  }), { threshold: .35 });
+  pics.forEach(p => play.observe(p));
 
   // contents list: closed on small screens, current section marked on large ones
   const toc = document.querySelector('.toc');
