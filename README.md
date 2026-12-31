@@ -20,6 +20,7 @@ Evergreen guides go in `content/guides/`, named `5-some-title.md`. The number se
 
 - Topics, section descriptions and settings: the top of `build.py`
 - Colours and type: `assets/style.css`
+- Cover art: `covers.py`
 - Header and footer: `templates/base.html`
 
 Never edit `_site/`. It is rebuilt every time.

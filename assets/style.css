@@ -44,8 +44,6 @@ footer.site p+p{display:flex;gap:22px}
 .topic:hover{background:var(--shoal-2)}
 
 /* home */
-.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px 56px;align-items:center;padding:36px 0 56px}
-.hero h1{font-size:clamp(2.4rem,4.7vw,4rem)}
 .go{display:flex;flex-wrap:wrap;align-items:center;gap:14px 26px;margin-top:30px}
 .button{background:var(--ink);color:var(--paper);text-decoration:none;font-weight:650;padding:11px 20px;border-radius:4px}
 .button:hover{background:var(--mark);color:var(--paper)}
@@ -74,6 +72,27 @@ footer.site p+p{display:flex;gap:22px}
 .lessons li{display:grid;grid-template-columns:72px 1fr;padding:10px 0;border-bottom:1px solid var(--rule)}
 .lessons.plain li{display:block}.lessons a{text-decoration:none}.lessons time{color:var(--ink-2)}
 .side h2:not(:first-child){margin-top:44px}
+
+/* blog */
+.cover{display:block;width:100%;height:auto;border-radius:6px}
+.mast{padding:clamp(34px,5vw,60px) 0 34px}.mast h1{max-width:24ch}.mast p{color:var(--ink-2);font-size:1.2rem;margin-top:14px;max-width:56ch}
+.feature{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:26px 48px;align-items:center;padding-bottom:52px}
+.feature h2{font-size:clamp(1.7rem,3vw,2.35rem);font-weight:750;letter-spacing:-.02em;line-height:1.14}
+.feature p:not(.meta){font:1.12rem/1.6 Literata,Georgia,serif;margin-top:14px}
+.feature h2 a,.posts h3 a{text-decoration:none}.feature h2 a:hover,.posts h3 a:hover{text-decoration:underline;text-decoration-thickness:2px}
+.stream{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:40px 72px;border-top:1px solid var(--rule);padding-top:8px}
+.posts>li{display:grid;grid-template-columns:200px minmax(0,1fr);gap:26px;padding:28px 0;border-bottom:1px solid var(--rule);align-items:start}
+.posts h3{font-size:1.36rem;font-weight:700;letter-spacing:-.01em;line-height:1.24}
+.posts>li>div>p:not(.meta){color:var(--ink-2);margin-top:8px;max-width:64ch}
+.posts .meta{margin-top:10px}.meta a{display:inline-block;margin-left:12px}.posts>li>div,.feature>div{min-width:0;overflow-wrap:anywhere}
+.pages{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;padding:28px 0}.pages a{font-weight:650}.pages a:last-child{text-align:right}.pages>span{color:var(--ink-2)}
+.side{padding-top:28px}.side h2{font-size:1.15rem;font-weight:700}
+.side .lessons li{display:block;padding:9px 0}.side .count li{display:flex;justify-content:space-between}.side .count span{color:var(--ink-2)}
+.withcover{max-width:none!important;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:28px 56px;align-items:center;padding-bottom:46px}
+.prose>p:first-child{font-size:1.2rem;margin-top:0}
+.prose>h2{margin-top:44px}.prose>.takeaway{margin-top:44px}.sameday{margin-top:40px!important}
+.scope{max-width:760px;margin:0 auto}.index>.prose{max-width:72ch;margin-top:52px}
+.topicgrid .cover{width:112px;grid-row:1/4}.topicgrid li{display:grid;grid-template-columns:112px 1fr;column-gap:22px}
 
 /* listings */
 .months{display:flex;flex-wrap:wrap;gap:8px 24px;padding-bottom:12px}
@@ -130,7 +149,7 @@ footer.site p+p{display:flex;gap:22px}
 .related{margin-top:56px}.related h2{font-size:1.3rem;padding-bottom:8px}
 
 @media(max-width:1020px){
-  .hero,.latest{grid-template-columns:minmax(0,1fr)}
+  .stream,.feature,.withcover{grid-template-columns:minmax(0,1fr)!important}.withcover .cover{max-height:220px}
   .reading{display:block}.prose,.head{max-width:72ch}
   .toc{border-block:1px solid var(--rule);padding:12px 0;margin-bottom:34px;max-width:72ch}.toc details{position:static;max-height:none}.toc summary{padding:0}.toc ul{margin-top:10px}
 }
@@ -139,8 +158,7 @@ footer.site p+p{display:flex;gap:22px}
   header.site .bar{flex-wrap:wrap;padding-top:12px;gap:4px 18px}
   .brand{margin-right:auto}header.site nav{order:3;width:100%;justify-content:space-between;gap:10px}header.site nav a{padding:10px 0 9px}
   .find{order:4;width:100%;padding:6px 0 12px}
-  .hero{padding-top:28px}.sector{font-size:19px}
-  .topicgrid{grid-template-columns:1fr}
+    .topicgrid{grid-template-columns:1fr}
   .days>li{grid-template-columns:62px minmax(0,1fr);gap:12px}.date b{display:block}
   .rows li{grid-template-columns:54px minmax(0,1fr);gap:10px}.rows .kind{display:none}
   .takeaway{padding:16px 18px}
