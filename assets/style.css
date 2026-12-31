@@ -285,3 +285,4 @@ button.button{font:inherit;font-weight:650;border:0;cursor:pointer}
 .side>h2:first-child{margin-top:0}
 @media(max-width:760px){header.site nav{gap:6px}header.site nav a{font-size:.98rem}}
 .more{font-weight:650;font-size:1rem}
+.miniradar:not(:hover) :is(.beam,.m){animation:none}.miniradar:not(:hover) .beam{opacity:0}
